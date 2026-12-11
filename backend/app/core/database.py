@@ -36,6 +36,6 @@ def get_db() -> Generator[Session, None, None]:
 def init_db() -> None:
     """Create all database tables defined on Base metadata."""
     # Import models so SQLAlchemy registers every table before create_all.
-    from app.models import event, user  # noqa: F401
+    from app.models import booking, event, user  # noqa: F401
 
     Base.metadata.create_all(bind=engine)

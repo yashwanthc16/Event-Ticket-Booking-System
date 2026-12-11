@@ -82,3 +82,22 @@ class EventRepository:
     def delete(self, event: Event) -> None:
         self._db.delete(event)
         self._db.commit()
+
+    def decrement_seats_if_available(self, event_id: int, tickets: int) -> bool:
+        """Atomically decrement seats only when enough seats remain."""
+        updated = (
+            self._db.query(Event)
+            .filter(Event.id == event_id, Event.seats_available >= tickets)
+            .update(
+                {Event.seats_available: Event.seats_available - tickets},
+                synchronize_session=False,
+            )
+        )
+        return updated == 1
+
+    def increment_seats(self, event_id: int, seats: int) -> None:
+        """Atomically increment available seats on an event."""
+        self._db.query(Event).filter(Event.id == event_id).update(
+            {Event.seats_available: Event.seats_available + seats},
+            synchronize_session=False,
+        )

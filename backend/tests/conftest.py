@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.database import Base, get_db
-from app.core.security import hash_password
+from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models.user import User
 
@@ -79,3 +79,17 @@ def admin_user(db_session: Session) -> User:
     db_session.commit()
     db_session.refresh(user)
     return user
+
+
+@pytest.fixture()
+def user_headers(regular_user: User) -> dict[str, str]:
+    """Return Bearer authorization headers for a regular user."""
+    token = create_access_token(subject=str(regular_user.id), role=regular_user.role)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def admin_headers(admin_user: User) -> dict[str, str]:
+    """Return Bearer authorization headers for an admin user."""
+    token = create_access_token(subject=str(admin_user.id), role=admin_user.role)
+    return {"Authorization": f"Bearer {token}"}

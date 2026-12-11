@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Generator
 
@@ -46,6 +47,8 @@ def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Generator[Te
         yield db_session
 
     monkeypatch.setattr("app.main.init_db", lambda: None)
+    monkeypatch.setattr("app.main.seed_initial_data", lambda _db: None)
+    monkeypatch.setattr("app.main.SessionLocal", lambda: nullcontext(db_session))
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client

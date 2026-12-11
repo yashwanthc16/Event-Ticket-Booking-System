@@ -5,15 +5,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import auth, bookings, events
 from app.core.config import get_settings
-from app.core.database import init_db
+from app.core.database import SessionLocal, init_db
+from app.core.seed import seed_initial_data
 
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize SQLite schema on application startup."""
+    """Initialize SQLite schema and starter seed data on application startup."""
     init_db()
+    with SessionLocal() as db:
+        seed_initial_data(db)
     yield
 
 

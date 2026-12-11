@@ -249,3 +249,23 @@ class TestBookingsEndpoints:
         assert user_bookings[0]["event"]["event_code"] == "BK-EVT-01"
         assert len(admin_bookings) == 1
         assert admin_bookings[0]["tickets"] == 1
+
+    def test_booking_and_cancellation_nonexistent_resources_return_404(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        user_headers: dict[str, str],
+    ) -> None:
+        assert (
+            client.post("/api/events/99999/book", json={"tickets": 1}, headers=user_headers).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                "/api/events/99999/add-seats", json={"seats": 10}, headers=admin_headers
+            ).status_code
+            == 404
+        )
+        assert (
+            client.post("/api/bookings/99999/cancel", headers=user_headers).status_code == 404
+        )

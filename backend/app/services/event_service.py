@@ -15,11 +15,7 @@ class EventService:
         self._event_repo = event_repo
 
     def create_event(self, payload: EventCreateRequest) -> EventResponse:
-        if self._event_repo.get_by_code(payload.event_code) is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"Event code '{payload.event_code}' already exists.",
-            )
+        self._ensure_unique_event_code(payload.event_code)
 
         event = Event(
             event_code=payload.event_code,
@@ -66,12 +62,7 @@ class EventService:
         updates = payload.model_dump(exclude_unset=True)
 
         if "event_code" in updates and updates["event_code"] is not None:
-            existing = self._event_repo.get_by_code(updates["event_code"])
-            if existing is not None and existing.id != event.id:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=f"Event code '{updates['event_code']}' already exists.",
-                )
+            self._ensure_unique_event_code(updates["event_code"], exclude_id=event.id)
 
         if "date_time" in updates and updates["date_time"] is not None:
             updates["date_time"] = ensure_utc(updates["date_time"])
@@ -88,6 +79,16 @@ class EventService:
         event = self._get_event_or_404(event_id)
         self._event_repo.delete(event)
         return {"message": "Event deleted successfully."}
+
+    def _ensure_unique_event_code(
+        self, event_code: str, exclude_id: int | None = None
+    ) -> None:
+        existing = self._event_repo.get_by_code(event_code)
+        if existing is not None and existing.id != exclude_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Event code '{event_code}' already exists.",
+            )
 
     def _get_event_or_404(self, event_id: int) -> Event:
         event = self._event_repo.get_by_id(event_id)
